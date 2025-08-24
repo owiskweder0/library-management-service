@@ -1,0 +1,177 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=windows-1252"> 
+  <title>Coverage Report > BookController</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.library.management.controller</a>
+</div>
+
+<h1>Coverage Summary for Class: BookController (com.library.management.controller)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">BookController</td>
+<td class="coverageStat">
+  <span class="percent">
+    60%
+  </span>
+  <span class="absValue">
+    (3/5)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    60.9%
+  </span>
+  <span class="absValue">
+    (14/23)
+  </span>
+</td>
+</tr>
+  <tr>
+    <td class="name">BookController$$SpringCGLIB$$0</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+<td class="coverageStat">
+  <span class="percent">
+    60%
+  </span>
+  <span class="absValue">
+    (3/5)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    60.9%
+  </span>
+  <span class="absValue">
+    (14/23)
+  </span>
+</td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.library.management.controller;
+&nbsp;
+&nbsp;import com.library.management.dto.response.BookInstanceResponse;
+&nbsp;import com.library.management.dto.request.RegisterBookRequest;
+&nbsp;import com.library.management.exception.ResourceNotFoundException;
+&nbsp;import com.library.management.model.BookDefinition;
+&nbsp;import com.library.management.model.BookInstance;
+&nbsp;import com.library.management.service.BookService;
+&nbsp;import org.springframework.beans.factory.annotation.Autowired;
+&nbsp;import org.springframework.hateoas.CollectionModel;
+&nbsp;import org.springframework.hateoas.EntityModel;
+&nbsp;import org.springframework.http.HttpStatus;
+&nbsp;import org.springframework.http.ResponseEntity;
+&nbsp;import org.springframework.web.bind.annotation.*;
+&nbsp;import com.library.management.model.BookStatus;
+&nbsp;import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+&nbsp;import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;import java.util.UUID;
+&nbsp;import java.util.stream.Collectors;
+&nbsp;
+&nbsp;// BookController.java
+&nbsp;@RestController
+&nbsp;@RequestMapping(&quot;/api/books&quot;)
+&nbsp;public class BookController {
+&nbsp;    private final BookService bookService;
+&nbsp;    @Autowired
+<b class="fc">&nbsp;    public BookController(BookService bookService) {</b>
+<b class="fc">&nbsp;        this.bookService = bookService;</b>
+&nbsp;    }
+&nbsp;    @PostMapping
+&nbsp;    public ResponseEntity&lt;EntityModel&lt;BookInstanceResponse&gt;&gt; registerNewBook(@RequestBody RegisterBookRequest bookDefinition) {
+<b class="fc">&nbsp;        BookInstanceResponse bookInstanceResponse = bookService.registerNewBook(bookDefinition);</b>
+<b class="fc">&nbsp;        EntityModel&lt;BookInstanceResponse&gt; bookInstanceModel = EntityModel.of(bookInstanceResponse,</b>
+<b class="fc">&nbsp;                linkTo(methodOn(BookController.class).getBookInstanceById(bookInstanceResponse.id())).withSelfRel(),</b>
+<b class="fc">&nbsp;                linkTo(methodOn(BookController.class).getAllBooks()).withRel(&quot;all-books&quot;));</b>
+<b class="fc">&nbsp;        return new ResponseEntity&lt;&gt;(bookInstanceModel, HttpStatus.CREATED);</b>
+&nbsp;    }
+&nbsp;    @GetMapping
+&nbsp;    public ResponseEntity&lt;CollectionModel&lt;EntityModel&lt;BookInstanceResponse&gt;&gt;&gt; getAllBooks() {
+<b class="nc">&nbsp;        List&lt;EntityModel&lt;BookInstanceResponse&gt;&gt; BookInstanceResponse = bookService.getAllBooks().stream()</b>
+<b class="nc">&nbsp;                .map(instance -&gt; EntityModel.of(instance,</b>
+<b class="nc">&nbsp;                        linkTo(methodOn(BookController.class).getBookInstanceById(instance.id())).withSelfRel()))</b>
+<b class="nc">&nbsp;                .collect(Collectors.toList());</b>
+<b class="nc">&nbsp;        CollectionModel&lt;EntityModel&lt;BookInstanceResponse&gt;&gt; collectionModel = CollectionModel.of(BookInstanceResponse,</b>
+<b class="nc">&nbsp;                linkTo(methodOn(BookController.class).getAllBooks()).withSelfRel());</b>
+<b class="nc">&nbsp;        return ResponseEntity.ok(collectionModel);</b>
+&nbsp;    }
+&nbsp;    @GetMapping(&quot;/{id}&quot;)
+&nbsp;    public ResponseEntity&lt;EntityModel&lt;BookInstanceResponse&gt;&gt; getBookInstanceById(@PathVariable UUID id) {
+<b class="fc">&nbsp;        BookInstanceResponse bookInstanceResponse = bookService.getBookInstanceById(id)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Book instance with ID &quot; + id + &quot; not found.&quot;));</b>
+<b class="fc">&nbsp;        EntityModel&lt;BookInstanceResponse&gt; bookInstanceModel = EntityModel.of(bookInstanceResponse,</b>
+<b class="fc">&nbsp;                linkTo(methodOn(BookController.class).getBookInstanceById(id)).withSelfRel());</b>
+<b class="fc">&nbsp;        if (bookInstanceResponse.status() == BookStatus.AVAILABLE) {</b>
+<b class="fc">&nbsp;            bookInstanceModel.add(linkTo(methodOn(BorrowingController.class).borrowBook(null)).withRel(&quot;borrow&quot;));</b>
+<b class="nc">&nbsp;        } else if (bookInstanceResponse.status() == BookStatus.BORROWED) {</b>
+<b class="nc">&nbsp;            bookInstanceModel.add(linkTo(methodOn(BorrowingController.class).returnBook(null)).withRel(&quot;return&quot;));</b>
+&nbsp;        }
+<b class="fc">&nbsp;        return ResponseEntity.ok(bookInstanceModel);</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2025-08-24 06:11</div>
+</div>
+</body>
+</html>

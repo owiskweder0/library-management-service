@@ -1,0 +1,172 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=windows-1252"> 
+  <title>Coverage Report > BookService</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.library.management.service</a>
+</div>
+
+<h1>Coverage Summary for Class: BookService (com.library.management.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">BookService</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (4/4)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (21/21)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.library.management.service;
+&nbsp;
+&nbsp;import com.library.management.dto.response.BookInstanceResponse;
+&nbsp;import com.library.management.dto.request.RegisterBookRequest;
+&nbsp;import com.library.management.exception.BookDuplicatedException;
+&nbsp;import com.library.management.mapper.BookMapper;
+&nbsp;import com.library.management.model.BookDefinition;
+&nbsp;import com.library.management.model.BookInstance;
+&nbsp;import com.library.management.model.BookStatus;
+&nbsp;import com.library.management.repository.BookDefinitionRepository;
+&nbsp;import com.library.management.repository.BookInstanceRepository;
+&nbsp;import jakarta.transaction.Transactional;
+&nbsp;import org.springframework.beans.factory.annotation.Autowired;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Optional;
+&nbsp;import java.util.UUID;
+&nbsp;
+&nbsp;@Service
+&nbsp;public class BookService {
+&nbsp;    private final BookDefinitionRepository bookDefinitionRepository;
+&nbsp;    private final BookInstanceRepository bookInstanceRepository;
+&nbsp;
+&nbsp;    private final BookMapper bookMapper;
+&nbsp;
+&nbsp;    @Autowired
+<b class="fc">&nbsp;    public BookService(BookDefinitionRepository bookDefinitionRepository, BookInstanceRepository bookInstanceRepository, BookMapper bookMapper) {</b>
+<b class="fc">&nbsp;        this.bookDefinitionRepository = bookDefinitionRepository;</b>
+<b class="fc">&nbsp;        this.bookInstanceRepository = bookInstanceRepository;</b>
+<b class="fc">&nbsp;        this.bookMapper = bookMapper;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Transactional
+&nbsp;    public BookInstanceResponse registerNewBook(RegisterBookRequest registerBookRequest) {
+<b class="fc">&nbsp;        Optional&lt;BookDefinition&gt; existingBookDefinition = bookDefinitionRepository.findByIsbn(registerBookRequest.isbn());</b>
+&nbsp;//      A more functional version can be implemented, however it will cause the repository to be called twice
+&nbsp;//      First for validation, second for creating the object or getting it
+&nbsp;//      This version is less readable but reduces the number of DB calls
+&nbsp;        BookDefinition bookDefinition;
+<b class="fc">&nbsp;        if (existingBookDefinition.isPresent()) {</b>
+<b class="fc">&nbsp;            BookDefinition persistedDefinition = existingBookDefinition.get();</b>
+<b class="fc">&nbsp;            if (!persistedDefinition.getTitle().equals(registerBookRequest.title()) ||</b>
+<b class="fc">&nbsp;                    !persistedDefinition.getAuthor().equals(registerBookRequest.author())) {</b>
+&nbsp;
+<b class="fc">&nbsp;                throw new BookDuplicatedException(&quot;A book with this ISBN already exists but has a different title or author.&quot;);</b>
+&nbsp;            }
+<b class="fc">&nbsp;            bookDefinition = persistedDefinition;</b>
+<b class="fc">&nbsp;        } else {</b>
+<b class="fc">&nbsp;            BookDefinition fromDTOToModel = bookMapper.toModel(registerBookRequest);</b>
+<b class="fc">&nbsp;            bookDefinition = bookDefinitionRepository.save(fromDTOToModel);</b>
+&nbsp;        }
+<b class="fc">&nbsp;        BookInstance newInstance = new BookInstance();</b>
+<b class="fc">&nbsp;        newInstance.setBookDefinition(bookDefinition);</b>
+<b class="fc">&nbsp;        newInstance.setStatus(BookStatus.AVAILABLE);</b>
+<b class="fc">&nbsp;        BookInstance bookInstance = bookInstanceRepository.save(newInstance);</b>
+<b class="fc">&nbsp;        return bookMapper.toDto(bookInstance);</b>
+&nbsp;
+&nbsp;    }
+&nbsp;
+&nbsp;    public List&lt;BookInstanceResponse&gt; getAllBooks() {
+<b class="fc">&nbsp;        return bookMapper.toDtoList(bookInstanceRepository.findAll());</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    public Optional&lt;BookInstanceResponse&gt; getBookInstanceById(UUID id) {
+<b class="fc">&nbsp;        return bookInstanceRepository.findById(id).map(bookMapper::toDto);</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2025-08-24 06:11</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,196 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=windows-1252"> 
+  <title>Coverage Report > BorrowingService</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.library.management.service</a>
+</div>
+
+<h1>Coverage Summary for Class: BorrowingService (com.library.management.service)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">BorrowingService</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (3/3)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (40/40)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.library.management.service;
+&nbsp;
+&nbsp;import com.library.management.dto.request.BorrowRequest;
+&nbsp;import com.library.management.dto.response.TransactionResponse;
+&nbsp;import com.library.management.exception.*;
+&nbsp;import com.library.management.mapper.TransactionMapper;
+&nbsp;import com.library.management.model.*;
+&nbsp;import com.library.management.repository.CustomLockRepository;
+&nbsp;import com.library.management.repository.BookInstanceRepository;
+&nbsp;import com.library.management.repository.BorrowerRepository;
+&nbsp;import com.library.management.repository.TransactionRepository;
+&nbsp;import jakarta.transaction.Transactional;
+&nbsp;import org.springframework.beans.factory.annotation.Autowired;
+&nbsp;import org.springframework.stereotype.Service;
+&nbsp;
+&nbsp;import java.util.UUID;
+&nbsp;
+&nbsp;@Service
+&nbsp;public class BorrowingService {
+&nbsp;    private final BookInstanceRepository bookInstanceRepository;
+&nbsp;    private final BorrowerRepository borrowerRepository;
+&nbsp;    private final TransactionRepository transactionRepository;
+&nbsp;    private final CustomLockRepository customLockRepository;
+&nbsp;    private final TransactionMapper transactionMapper;
+&nbsp;
+&nbsp;    @Autowired
+&nbsp;    public BorrowingService(BookInstanceRepository bookInstanceRepository, BorrowerRepository borrowerRepository,
+<b class="fc">&nbsp;                            TransactionRepository transactionRepository, CustomLockRepository customLockRepository, TransactionMapper transactionMapper) {</b>
+<b class="fc">&nbsp;        this.bookInstanceRepository = bookInstanceRepository;</b>
+<b class="fc">&nbsp;        this.borrowerRepository = borrowerRepository;</b>
+<b class="fc">&nbsp;        this.transactionRepository = transactionRepository;</b>
+<b class="fc">&nbsp;        this.customLockRepository = customLockRepository;</b>
+<b class="fc">&nbsp;        this.transactionMapper = transactionMapper;</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Transactional
+&nbsp;    public TransactionResponse borrowBook(UUID borrowerId, UUID bookInstanceId) {
+<b class="fc">&nbsp;        customLockRepository.acquireLock(bookInstanceId);</b>
+&nbsp;
+<b class="fc">&nbsp;        Borrower borrower = borrowerRepository.findById(borrowerId)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Borrower not found.&quot;));</b>
+&nbsp;
+<b class="fc">&nbsp;        BookInstance bookInstance = bookInstanceRepository.findById(bookInstanceId)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Book instance not found.&quot;));</b>
+&nbsp;
+<b class="fc">&nbsp;        if (bookInstance.getStatus() == BookStatus.BORROWED) {</b>
+<b class="fc">&nbsp;            throw new BookAlreadyBorrowedException(&quot;Book is already borrowed.&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        bookInstance.setStatus(BookStatus.BORROWED);</b>
+<b class="fc">&nbsp;        bookInstanceRepository.save(bookInstance);</b>
+&nbsp;
+<b class="fc">&nbsp;        Transaction transaction = new Transaction();</b>
+<b class="fc">&nbsp;        transaction.setBorrower(borrower);</b>
+<b class="fc">&nbsp;        transaction.setBookInstance(bookInstance);</b>
+<b class="fc">&nbsp;        transaction.setStatus(BookStatus.BORROWED);</b>
+<b class="fc">&nbsp;        Transaction savedTransaction = transactionRepository.save(transaction);</b>
+&nbsp;
+<b class="fc">&nbsp;        return transactionMapper.toDto(savedTransaction);</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Transactional
+&nbsp;    public TransactionResponse returnBook(BorrowRequest borrowRequest) {
+<b class="fc">&nbsp;        customLockRepository.acquireLock(borrowRequest.bookInstanceId());</b>
+<b class="fc">&nbsp;        Borrower borrower = borrowerRepository.findById(borrowRequest.borrowerId())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;borrower not found.&quot;));</b>
+&nbsp;
+<b class="fc">&nbsp;        BookInstance bookInstance = bookInstanceRepository.findById(borrowRequest.bookInstanceId())</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new ResourceNotFoundException(&quot;Book instance not found.&quot;));</b>
+&nbsp;
+<b class="fc">&nbsp;        if (bookInstance.getStatus() == BookStatus.AVAILABLE) {</b>
+<b class="fc">&nbsp;            throw new BookNotCurrentlyBorrowedException(&quot;Book is not currently borrowed.&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        Transaction transaction = transactionRepository.findFirst1ByBookInstanceAndBorrowerOrderByCreatedAtDesc(bookInstance, borrower)</b>
+<b class="fc">&nbsp;                .orElseThrow(() -&gt; new TransactionNotFoundException(&quot;No active borrowing transaction found for this book.&quot;));</b>
+<b class="fc">&nbsp;        if (!transaction.getStatus().equals(BookStatus.BORROWED)){</b>
+<b class="fc">&nbsp;            throw new TransactionMismatchException(&quot;The book is borrowed but not tied to this user.&quot;);</b>
+&nbsp;        }
+&nbsp;
+<b class="fc">&nbsp;        Transaction returnBookTransaction = new Transaction();</b>
+<b class="fc">&nbsp;        returnBookTransaction.setBookInstance(bookInstance);</b>
+<b class="fc">&nbsp;        returnBookTransaction.setBorrower(borrower);</b>
+<b class="fc">&nbsp;        returnBookTransaction.setStatus(BookStatus.AVAILABLE);</b>
+<b class="fc">&nbsp;        transactionRepository.save(returnBookTransaction);</b>
+&nbsp;
+<b class="fc">&nbsp;        bookInstance.setStatus(BookStatus.AVAILABLE);</b>
+<b class="fc">&nbsp;        bookInstanceRepository.save(bookInstance);</b>
+&nbsp;
+<b class="fc">&nbsp;        return transactionMapper.toDto(returnBookTransaction);</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2025-08-24 06:11</div>
+</div>
+</body>
+</html>
